@@ -1,0 +1,79 @@
+import pygame
+import time
+from rtde_control import RTDEControlInterface
+from rtde_receive import RTDEReceiveInterface
+ 
+ROBOT_IP = "192.168.0.2"  # change to your robot’s IP
+ 
+# Movement parameters
+STEP_SIZE = 0.01  # 1 cm per moveL step
+SPEED = 0.1       # m/s
+ACCEL = 0.1       # m/s^2
+THRESHOLD = 0.3   # joystick deadzone
+ 
+# Neutral (home) pose [x, y, z, rx, ry, rz]
+# Replace with your actual robot's safe home position
+NEUTRAL_POSE = [0.3, 0.0, 0.3, 3.14, 0, 0]
+ 
+def init_joystick():
+    pygame.init()
+    pygame.joystick.init()
+    if pygame.joystick.get_count() < 1:
+        raise RuntimeError("No joystick detected")
+    js = pygame.joystick.Joystick(0)
+    js.init()
+    print(f"Connected to joystick: {js.get_name()}")
+    return js
+ 
+def main():
+    # Init joystick
+    joystick = init_joystick()
+ 
+    # Connect to robot
+    rtde_c = RTDEControlInterface(ROBOT_IP)
+    rtde_r = RTDEReceiveInterface(ROBOT_IP)
+ 
+    # Move to neutral/home
+    print("Moving to neutral pose...")
+    rtde_c.moveL(NEUTRAL_POSE, SPEED, ACCEL)
+    print("Ready for joystick control!")
+ 
+    try:
+        while True:
+            pygame.event.pump()
+            x_val = joystick.get_axis(0)  # X axis
+            y_val = joystick.get_axis(1)  # Y axis
+ 
+            current_pose = rtde_r.getActualTCPPose()
+ 
+            target_pose = current_pose.copy()
+            moved = False
+ 
+            # X axis (left/right)
+            if abs(x_val) > THRESHOLD:
+                target_pose[0] += STEP_SIZE * (1 if x_val > 0 else -1)
+                moved = True
+ 
+            # Y axis (forward/back)
+            if abs(y_val) > THRESHOLD:
+                target_pose[1] += STEP_SIZE * (-1 if y_val > 0 else 1)  # invert if needed
+                moved = True
+ 
+            if moved:
+                rtde_c.moveL(target_pose, SPEED, ACCEL, asynchronous=False)
+ 
+            time.sleep(0.05)  # 20 Hz loop
+ 
+    except KeyboardInterrupt:
+        print("Returning to neutral position...")
+        rtde_c.moveL(NEUTRAL_POSE, SPEED, ACCEL)
+ 
+    finally:
+        rtde_c.stopScript()
+        rtde_c.disconnect()
+        pygame.quit()
+        print("Control session ended.")
+ 
+if __name__ == "__main__":
+    main()
+
