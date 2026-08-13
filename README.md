@@ -125,7 +125,7 @@ ur_joystick_controller/
 
 ## Background
 
-Written during hands on work with UR robots at Olympus Controls. Demonstrates real hardware robot control, RTDE protocol usage, real time control loop design, and Cartesian space motion planning. Relevant to robotics engineering roles in industrial and medical automation.
+Written during hands on work with UR robots at Olympus Controls. Demonstrates real hardware robot control, RTDE protocol usage, real time control loop design, and Cartesian space motion planning.
 
 ---
 
